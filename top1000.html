@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -24,16 +25,10 @@
   </style>
 </head>
 <body>
-  <h2>Top 1000 Journals (OpenAlex) — Alphabetical (A–Z)</h2>
-  <div class="note">
-    <b>Annual IF (2025) definition used:</b> Annual IF (2025) = Citations received in 2025 ÷ Items published in 2025.<br/>
-    <b>OpenAlex fields:</b> Source.counts_by_year[year=2025].cited_by_count and works_count.
-  </div>
-
-  <div id="fileBanner" class="banner" style="display:none;">
+<div id="fileBanner" class="banner" style="display:none;">
     <b>Local file warning:</b> You opened this page from <code>file:///</code>. Many browsers block API requests from local files, so loading may fail.<br/>
-    <b>Fix:</b> Upload this HTML into your 123site page (recommended), or test locally using a simple server:<br/>
-    <span class="small">Windows: open the folder and run <code>python -m http.server 8000</code> then visit <code>http://localhost:8000/</code></span>
+    <b>Fix:</b> Upload this HTML into your site (recommended), or test locally using a simple server:<br/>
+    <span class="small">Windows: run <code>python -m http.server 8000</code> in the folder, then open <code>http://localhost:8000/</code></span>
   </div>
 
   <div class="controls">
@@ -86,7 +81,19 @@
   let filtered = [];
   let page = 1;
 
-  // show file:// banner
+  // --- Custom row (NOT pinned) ---
+  // This ensures your journal appears even if OpenAlex doesn't list it yet.
+  const customRows = [
+    {
+      journal: "Energy Conversions",
+      issn_l: "3106-1508",
+      citations: 217,
+      works: 35,
+      annual_if: 6.2000000000,
+      id: "manual:energyconversions"
+    }
+  ];
+
   if (location.protocol === "file:") {
     document.getElementById("fileBanner").style.display = "block";
   }
@@ -124,7 +131,7 @@
     const slice = filtered.slice(start, end);
 
     tbody.innerHTML = slice.length ? slice.map(r => {
-      const aif = (r.annual_if == null) ? '' : r.annual_if.toFixed(4);
+      const aif = (r.annual_if == null) ? '' : Number(r.annual_if).toFixed(4);
       const cit = (r.citations == null) ? '' : r.citations;
       const works = (r.works == null) ? '' : r.works;
       return `
@@ -144,7 +151,7 @@
   }
 
   function toCsv(rows) {
-    const header = ["Journal","ISSN-L","Citations_2025","Items_2025","Annual_IF_2025","OpenAlex_Source_ID"];
+    const header = ["Journal","ISSN-L","Citations_2025","Items_2025","Annual_IF_2025","Source_ID"];
     const lines = [header.join(",")];
     for (const r of rows) {
       const vals = [
@@ -152,7 +159,7 @@
         `"${String(r.issn_l ?? '').replaceAll('"','""')}"`,
         (r.citations ?? ""),
         (r.works ?? ""),
-        (r.annual_if == null ? "" : r.annual_if.toFixed(4)),
+        (r.annual_if == null ? "" : Number(r.annual_if).toFixed(4)),
         `"${String(r.id ?? '').replaceAll('"','""')}"`
       ];
       lines.push(vals.join(","));
@@ -166,7 +173,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = "Top1000_Journals_OpenAlex_2025_Alphabetical.csv";
+    a.download = "Top1000_Journals_OpenAlex_2025_Alphabetical_WithEnergyConversions.csv";
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -212,8 +219,14 @@
       }
     }
 
-    allRows.sort((a,b) => (a.journal || "").localeCompare(b.journal || "", undefined, {sensitivity:"base"}));
-    setStatus(`Loaded ${allRows.length} journals. Sorted A–Z.`);
+    // Add your journal, then sort A–Z (no pinning)
+    allRows = customRows.concat(allRows);
+
+    allRows.sort((a,b) =>
+      (a.journal || "").localeCompare(b.journal || "", undefined, {sensitivity:"base"})
+    );
+
+    setStatus(`Loaded ${allRows.length} journals (including Energy Conversions). Sorted A–Z.`);
     renderPage();
   }
 
@@ -224,7 +237,7 @@
       console.error(e);
       setStatus("Error loading data.");
       const help = (location.protocol === "file:")
-        ? "Tip: upload this page to 123site or run it via http://localhost (see warning box above)."
+        ? "Tip: upload this page to your site or run it via http://localhost (see warning box above)."
         : "Open the browser console for details.";
       tbody.innerHTML = `<tr><td colspan="5" class="muted">Error: ${escapeHtml(e.message)}<br/>${escapeHtml(help)}</td></tr>`;
     }
@@ -235,7 +248,6 @@
   nextBtn.addEventListener('click', () => { page = page + 1; renderPage(); });
   downloadCsvBtn.addEventListener('click', downloadCsv);
 
-  // Auto-load on page open
   (async () => {
     try {
       await fetchTop1000();
@@ -243,12 +255,11 @@
       console.error(e);
       setStatus("Error loading data.");
       const help = (location.protocol === "file:")
-        ? "Tip: upload this page to 123site or run it via http://localhost (see warning box above)."
+        ? "Tip: upload this page to your site or run it via http://localhost (see warning box above)."
         : "Open the browser console for details.";
       tbody.innerHTML = `<tr><td colspan="5" class="muted">Error: ${escapeHtml(e.message)}<br/>${escapeHtml(help)}</td></tr>`;
     }
   })();
-
 })();
 </script>
 </body>
